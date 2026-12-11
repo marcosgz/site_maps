@@ -22,11 +22,13 @@ module DummyRails
     end
   end
 
+  Routes = Struct.new(:url_helpers)
+  Application = Struct.new(:routes)
+
   module_function
 
   def application
-    require "ostruct"
-    OpenStruct.new(routes: OpenStruct.new(url_helpers: URLHelpers))
+    Application.new(Routes.new(URLHelpers))
   end
 end
 
