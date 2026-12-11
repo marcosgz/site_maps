@@ -6,6 +6,8 @@ module SiteMaps::Adapters
       location = Location.new(config.directory, url)
       local_storage.write(location, raw_data)
       s3_storage.upload(location, **options)
+    ensure
+      remove_local_copy(location) if location
     end
 
     def read(url)
@@ -29,6 +31,11 @@ module SiteMaps::Adapters
     end
 
     private
+
+    def remove_local_copy(location)
+      path = location.path
+      File.delete(path) if File.file?(path)
+    end
 
     def local_storage
       @local_storage ||= SiteMaps::Adapters::FileSystem::Storage.new

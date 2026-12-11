@@ -62,6 +62,36 @@ RSpec.describe SiteMaps::Adapters::AwsSdk do
 
       write!
     end
+
+    it "removes the local copy after uploading" do
+      location = SiteMaps::Adapters::AwsSdk::Location.new(adapter.config.directory, url)
+      expect(adapter.send(:s3_storage)).to receive(:upload) do |uploaded|
+        expect(File.exist?(uploaded.path)).to be(true)
+      end
+
+      write!
+
+      expect(File.exist?(location.path)).to be(false)
+    end
+
+    it "removes the local copy when the upload fails" do
+      location = SiteMaps::Adapters::AwsSdk::Location.new(adapter.config.directory, url)
+      allow(adapter.send(:s3_storage)).to receive(:upload).and_raise(RuntimeError, "upload failed")
+
+      expect { write! }.to raise_error(RuntimeError, "upload failed")
+      expect(File.exist?(location.path)).to be(false)
+    end
+
+    it "never removes a directory" do
+      directory = adapter.config.directory
+      allow(adapter.send(:local_storage)).to receive(:write)
+      allow(adapter.send(:s3_storage)).to receive(:upload)
+      FileUtils.mkdir_p(directory)
+
+      adapter.write("http://example.com/", data, **metadata)
+
+      expect(File.directory?(directory)).to be(true)
+    end
   end
 
   describe "#delete" do
